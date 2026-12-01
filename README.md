@@ -11,7 +11,11 @@ Status: proposed. Licence: Apache-2.0.
 
 Copyright © 2026 Pauhu Ltd. Written and maintained by Pauhu Ltd.
 
-## Quickstart
+## Offline use (no network, no key)
+
+`pauhu-prov record` and `pauhu-prov verify` run fully offline: they need no network access and no key.
+
+## Quickstart (optional, remote demo backend)
 
 1. Get a free Pauhu developer key by signing in with GitHub at https://api.pauhu.ai/v1/dev/github/start (terms: https://pauhu.dev/developer-terms/)
 2. Set it in your own shell: `export PAUHU_DEV_KEY=...` (never commit it).
@@ -76,7 +80,3 @@ pauhu-prov verify data.csv      # prints MATCH and exits 0, or CHANGED and exits
 ```
 
 `record` writes `data.csv.prov.json` with source, version_date, retrieved_at (UTC), sha256, size and validation. Run the tests with `python3 -m pytest -q`.
-
-## Offline
-
-`pauhu-prov` runs fully offline: it needs no network access and no key.

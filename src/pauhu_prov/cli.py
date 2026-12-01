@@ -69,12 +69,12 @@ def record(path, source, version_date, validation):
     side = path + ".prov.json"
     if os.path.islink(side):
         raise ValueError("sidecar path is a symlink: " + side)
-    body = json.dumps(rec, indent=2) + "\n"
-    if len(body.encode("utf-8")) > MAX_SIDECAR:
+    body = (json.dumps(rec, indent=2) + "\n").encode("utf-8")
+    if len(body) > MAX_SIDECAR:
         raise ValueError("sidecar would exceed 64 KiB")
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(side)), prefix=".prov-")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "wb") as f:
             f.write(body)
         os.replace(tmp, side)
     except BaseException:
