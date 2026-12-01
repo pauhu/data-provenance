@@ -25,6 +25,13 @@ def _no_dupes(pairs):
     return d
 
 
+def _finite(t):
+    v = float(t)
+    if v != v or v in (float("inf"), float("-inf")):
+        raise ValueError("non-finite number: " + t)
+    return v
+
+
 def _no_const(c):
     raise ValueError("non-finite number: " + c)
 
@@ -34,9 +41,15 @@ def load_sidecar(side):
         raw = f.read(MAX_SIDECAR + 1)
     if len(raw) > MAX_SIDECAR:
         raise ValueError("sidecar too large")
-    rec = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_dupes, parse_constant=_no_const)
+    try:
+        rec = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_dupes,
+                         parse_constant=_no_const, parse_float=_finite)
+    except RecursionError:
+        raise ValueError("sidecar nested too deeply")
     if not isinstance(rec, dict):
         raise ValueError("sidecar is not an object")
+    if type(rec.get("size")) is not int or not isinstance(rec.get("sha256"), str):
+        raise ValueError("sidecar size must be an integer and sha256 a string")
     return rec
 
 
@@ -56,10 +69,13 @@ def record(path, source, version_date, validation):
     side = path + ".prov.json"
     if os.path.islink(side):
         raise ValueError("sidecar path is a symlink: " + side)
+    body = json.dumps(rec, indent=2) + "\n"
+    if len(body.encode("utf-8")) > MAX_SIDECAR:
+        raise ValueError("sidecar would exceed 64 KiB")
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(side)), prefix=".prov-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(rec, f, indent=2); f.write("\n")
+            f.write(body)
         os.replace(tmp, side)
     except BaseException:
         os.unlink(tmp); raise

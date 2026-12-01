@@ -55,3 +55,31 @@ def test_bad_sidecar_rejected(tmp_path, body):
     f = mk(tmp_path)
     open(f + ".prov.json", "w").write(body)
     assert cli.main(["verify", f]) == 2
+
+
+FULL = '{"source":"S","version_date":"2026-01-02","retrieved_at":"2026-01-02T00:00:00Z","validation":"pass",'
+
+
+@pytest.mark.parametrize("body", ['[' * 100000 + ']' * 100000, '{"sha256":"x","size":1e999}',
+                                  FULL + '"sha256":"x","size":true}', FULL + '"sha256":"x","size":8.0}',
+                                  FULL + '"sha256":"x","size":8,"pad":"' + "a" * 70000 + '"}'])
+def test_round2_bad_sidecars(tmp_path, body):
+    f = mk(tmp_path)
+    open(f + ".prov.json", "w").write(body)
+    assert cli.main(["verify", f]) == 2
+
+
+def test_bool_size_does_not_match_one_byte_file(tmp_path):
+    f = tmp_path / "one"
+    f.write_bytes(b"x")
+    import hashlib
+    h = hashlib.sha256(b"x").hexdigest()
+    open(str(f) + ".prov.json", "w").write(FULL + '"sha256":"' + h + '","size":true}')
+    assert cli.main(["verify", str(f)]) == 2
+
+
+def test_oversize_write_refused(tmp_path):
+    f = mk(tmp_path)
+    assert cli.main(["record", f, "--source", "s" * 70000, "--version-date", "2026-01-02", "--validation", "pass"]) == 2
+    import os
+    assert not os.path.exists(f + ".prov.json")
