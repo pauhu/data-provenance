@@ -4,7 +4,7 @@ Client for reading a local measurement record with its origin; checks come from 
 
 **Reading this repository is free. Using the Pauhu demo backend needs a free Pauhu developer key.** Get a free Pauhu developer key by signing in with GitHub at https://api.pauhu.ai/v1/dev/github/start (terms: https://pauhu.dev/developer-terms/) (valid 90 days, 50 requests a day reset 00:00 UTC, at most 5 a minute). Requests go to the Pauhu demo backend; without a key it returns no result.
 
-- AI agents: read [AGENTS.md](AGENTS.md).
+- AI assistants: read [AGENTS.md](AGENTS.md).
 - MCP clients: [server.json](server.json) (remote, header `Authorization: Bearer <key>`).
 
 Status: proposed. Licence: Apache-2.0.
@@ -19,6 +19,43 @@ Copyright © 2026 Pauhu Ltd. Written and maintained by Pauhu Ltd.
 4. Connect your AI coding tool with [examples/mcp-config.json](examples/mcp-config.json) or [server.json](server.json).
 
 Without a key the examples stop with a message and the backend returns no answers.
+
+## What It Does
+
+For engineers and researchers working with sensor and measurement data. It helps users examine how data travels from an instrument to a model. Users can ask about recording sources, version dates and validation results. The intended result is a traceable data history.
+
+## Backend Tools It Uses
+
+- `ask`: Data lineage and validation questions.
+- `pauhu_search`: Search relevant reference material.
+- `fetch`: Retrieve source material.
+
+## Example
+
+What information should accompany temperature sensor readings used to train a model?
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "ask",
+    "arguments": {
+      "question": "What information should accompany temperature sensor readings used to train a model?"
+    }
+  }
+}
+```
+
+Arguments are illustrative; run quickstart to see each tool's schema.
+
+## Limits
+
+- Free developer key: 50 requests a day.
+- Does not collect measurements from instruments.
+- Does not independently validate measurement accuracy.
+- Automated lineage recording and audit trails are proposed.
 
 ## The Pauhu Menu
 
