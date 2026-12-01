@@ -1,6 +1,6 @@
 # Pauhu Measurement Provenance
 
-Client for reading a local measurement record with its origin; checks come from the Pauhu demo backend.
+Offline command-line tool that records a SHA-256 provenance sidecar for a data file and verifies it later.
 
 
 - AI assistants: read [AGENTS.md](AGENTS.md).
@@ -13,6 +13,18 @@ Copyright © 2026 Pauhu Ltd. Written and maintained by Pauhu Ltd.
 ## Offline use (no network, no key)
 
 `pauhu-prov record` and `pauhu-prov verify` run fully offline: they need no network access and no key.
+
+## Install and use
+
+Needs Python 3.9+ and nothing else. Works offline.
+
+```sh
+pip install .
+pauhu-prov record data.csv --source "Example Registry" --version-date 2026-11-30 --validation pass
+pauhu-prov verify data.csv      # prints MATCH and exits 0, or CHANGED and exits 1
+```
+
+`record` writes `data.csv.prov.json` with source, version_date, retrieved_at (UTC), sha256, size and validation. Run the tests with `python3 -m pytest -q`.
 
 ## Quickstart (optional, remote demo backend)
 
@@ -69,15 +81,3 @@ This repository is one item on [the Pauhu Menu](https://github.com/pauhu), which
 ## Build Your Own Expansion Pack
 
 Fork this base pack and add your own tools; see [EXTENDING.md](EXTENDING.md). Keep the LICENSE and NOTICE files.
-
-## Install and use
-
-Needs Python 3.9+ and nothing else. Works offline.
-
-```sh
-pip install .
-pauhu-prov record data.csv --source "Example Registry" --version-date 2026-11-30 --validation pass
-pauhu-prov verify data.csv      # prints MATCH and exits 0, or CHANGED and exits 1
-```
-
-`record` writes `data.csv.prov.json` with source, version_date, retrieved_at (UTC), sha256, size and validation. Run the tests with `python3 -m pytest -q`.
