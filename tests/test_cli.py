@@ -7,7 +7,7 @@ from pauhu_prov import cli
 
 def mk(tmp_path):
     f = tmp_path / "d.csv"
-    f.write_text("a,b\n1,2\n")
+    f.write_bytes(b"a,b\n1,2\n")
     return str(f)
 
 
@@ -90,3 +90,21 @@ def test_written_sidecar_is_exact_bytes(tmp_path):
     f = mk(tmp_path)
     assert cli.main(["record", f, "--source", "s", "--version-date", "2026-01-02", "--validation", "pass"]) == 0
     assert b"\r\n" not in open(f + ".prov.json", "rb").read()
+
+
+def test_crlf_text_mode_cannot_push_sidecar_over_cap(tmp_path, monkeypatch):
+    f = mk(tmp_path)
+    args = ["record", f, "--version-date", "2026-01-02", "--validation", "pass", "--source"]
+    assert cli.main(args + ["s"]) == 0
+    base = len(open(f + ".prov.json", "rb").read())
+    src = "s" * (cli.MAX_SIDECAR - base + 1)  # LF body is exactly 64 KiB
+    real = cli.os.fdopen
+
+    def crlf_fdopen(fd, mode="r", *a, **k):
+        if "b" not in mode:
+            k["newline"] = "\r\n"
+        return real(fd, mode, *a, **k)
+    monkeypatch.setattr(cli.os, "fdopen", crlf_fdopen)
+    assert cli.main(args + [src]) == 0
+    assert len(open(f + ".prov.json", "rb").read()) == cli.MAX_SIDECAR
+    assert cli.main(["verify", f]) == 0

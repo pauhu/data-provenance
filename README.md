@@ -2,7 +2,6 @@
 
 Client for reading a local measurement record with its origin; checks come from the Pauhu demo backend.
 
-**Reading this repository is free. Using the Pauhu demo backend needs a free Pauhu developer key.** Get a free Pauhu developer key by signing in with GitHub at https://api.pauhu.ai/v1/dev/github/start (terms: https://pauhu.dev/developer-terms/) (valid 90 days, 50 requests a day reset 00:00 UTC, at most 5 a minute). Requests go to the Pauhu demo backend; without a key it returns no result.
 
 - AI assistants: read [AGENTS.md](AGENTS.md).
 - MCP clients: [server.json](server.json) (remote, header `Authorization: Bearer <key>`).
@@ -16,6 +15,8 @@ Copyright © 2026 Pauhu Ltd. Written and maintained by Pauhu Ltd.
 `pauhu-prov record` and `pauhu-prov verify` run fully offline: they need no network access and no key.
 
 ## Quickstart (optional, remote demo backend)
+
+**Reading this repository is free. Using the Pauhu demo backend needs a free Pauhu developer key.** Get a free Pauhu developer key by signing in with GitHub at https://api.pauhu.ai/v1/dev/github/start (terms: https://pauhu.dev/developer-terms/) (valid 90 days, 50 requests a day reset 00:00 UTC, at most 5 a minute). Requests go to the Pauhu demo backend; without a key it returns no result.
 
 1. Get a free Pauhu developer key by signing in with GitHub at https://api.pauhu.ai/v1/dev/github/start (terms: https://pauhu.dev/developer-terms/)
 2. Set it in your own shell: `export PAUHU_DEV_KEY=...` (never commit it).
