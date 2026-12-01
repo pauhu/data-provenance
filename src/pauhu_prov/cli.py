@@ -1,36 +1,75 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Pauhu Ltd
 """Offline provenance sidecar: record and verify a file's sha256."""
-import argparse, datetime, hashlib, json, os, re, sys
+import argparse, datetime, hashlib, json, os, re, sys, tempfile
+
+MAX_SIDECAR = 64 * 1024
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
-def sha256(path):
-    h = hashlib.sha256()
+def digest(path):
+    """sha256 and size read from one open file descriptor."""
+    h, n = hashlib.sha256(), 0
     with open(path, "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+            h.update(b); n += len(b)
+    return h.hexdigest(), n
+
+
+def _no_dupes(pairs):
+    d = {}
+    for k, v in pairs:
+        if k in d:
+            raise ValueError("duplicate key: " + k)
+        d[k] = v
+    return d
+
+
+def _no_const(c):
+    raise ValueError("non-finite number: " + c)
+
+
+def load_sidecar(side):
+    with open(side, "rb") as f:
+        raw = f.read(MAX_SIDECAR + 1)
+    if len(raw) > MAX_SIDECAR:
+        raise ValueError("sidecar too large")
+    rec = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_dupes, parse_constant=_no_const)
+    if not isinstance(rec, dict):
+        raise ValueError("sidecar is not an object")
+    return rec
 
 
 def record(path, source, version_date, validation):
+    if not DATE_RE.fullmatch(version_date):
+        raise ValueError("version date must be YYYY-MM-DD")
     datetime.date.fromisoformat(version_date)
+    digest_hex, size = digest(path)
     rec = {
         "source": source,
         "version_date": version_date,
         "retrieved_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "sha256": sha256(path),
-        "size": os.path.getsize(path),
+        "sha256": digest_hex,
+        "size": size,
         "validation": validation,
     }
-    with open(path + ".prov.json", "w", encoding="utf-8") as f:
-        json.dump(rec, f, indent=2); f.write("\n")
+    side = path + ".prov.json"
+    if os.path.islink(side):
+        raise ValueError("sidecar path is a symlink: " + side)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(side)), prefix=".prov-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(rec, f, indent=2); f.write("\n")
+        os.replace(tmp, side)
+    except BaseException:
+        os.unlink(tmp); raise
     return rec
 
 
 def verify(path):
-    with open(path + ".prov.json", encoding="utf-8") as f:
-        rec = json.load(f)
-    return rec["sha256"] == sha256(path) and rec["size"] == os.path.getsize(path)
+    rec = load_sidecar(path + ".prov.json")
+    digest_hex, size = digest(path)
+    return rec["sha256"] == digest_hex and rec["size"] == size
 
 
 def main(argv=None):
@@ -49,7 +88,7 @@ def main(argv=None):
             print(json.dumps(record(a.file, a.source, a.version_date, a.validation), indent=2)); return 0
         ok = verify(a.file)
         print("MATCH" if ok else "CHANGED"); return 0 if ok else 1
-    except (OSError, ValueError, KeyError) as e:
+    except (OSError, ValueError, KeyError, TypeError) as e:
         print("error: " + str(e), file=sys.stderr); return 2
 
 
